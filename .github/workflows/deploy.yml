@@ -101,6 +101,10 @@ jobs:
         run: |
           npm install -g purgecss
           purgecss -c purgecss.config.js
+      - name: Version compiled stylesheet
+        run: |
+          css_digest=$(sha256sum _site/assets/css/main.css | cut -c1-16)
+          find _site -name '*.html' -exec sed -i -E "s|(assets/css/main\.css\?v=)[a-f0-9]+|\1${css_digest}|g" {} +
       - name: Deploy 🚀
         if: github.event_name != 'pull_request'
         uses: JamesIves/github-pages-deploy-action@v4
