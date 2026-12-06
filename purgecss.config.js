@@ -27,5 +27,6 @@ module.exports = {
     "kamon-potato",
     "kamon-tomato",
     "kamon-asparagus",
+    "back-to-top",
   ],
 };
