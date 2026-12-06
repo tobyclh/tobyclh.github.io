@@ -30,8 +30,7 @@
     { max: Infinity, icon: "🐑" },
   ];
   const size = 52;
-  const rolloutDuration = 0.56;
-  const cameraDuration = 0.24;
+  const introSpeed = 220;
   const spinRate = 5.5;
   const jumpHeight = 96;
   // The crest's outer ring occupies about 97% of its SVG viewBox.
@@ -78,6 +77,10 @@
     if (run) return;
     const bounds = hero.getBoundingClientRect();
     const mark = crest.getBoundingClientRect();
+    const x = playerX(bounds.width);
+    const originX = mark.left - bounds.left + mark.width / 2;
+    const gentleIntro = reducedMotion.matches;
+    const landingX = gentleIntro ? x : Math.min(bounds.width - size / 2, Math.max(originX + 32, bounds.width * 0.76));
     const player = crest.cloneNode();
     player.className = "kamon-player";
     player.alt = "";
@@ -89,12 +92,15 @@
       width: bounds.width,
       height: bounds.height,
       ground: work.getBoundingClientRect().top - bounds.top,
-      x: playerX(bounds.width),
-      originX: mark.left - bounds.left + mark.width / 2,
+      x,
+      originX,
       originY: mark.top - bounds.top + mark.height / 2,
       originSize: mark.width,
       introAge: 0,
-      gentleIntro: reducedMotion.matches,
+      gentleIntro,
+      landingX,
+      rolloutDuration: Math.max(0.56, Math.abs(landingX - originX) / introSpeed),
+      cameraDuration: gentleIntro ? 0 : Math.max(0.24, Math.abs(x - landingX) / introSpeed),
       copyDistance: window.innerWidth,
       angle: 0,
       obstacles: [],
@@ -124,10 +130,9 @@
 
   function animateIntro(dt) {
     run.introAge += dt;
+    const { landingX, rolloutDuration, cameraDuration } = run;
     const approach = Math.min(1, run.introAge / rolloutDuration);
-    const landingX = run.gentleIntro ? run.x : Math.min(run.width - size / 2, Math.max(run.originX + 32, run.width * 0.76));
-    const spinDuration = rolloutDuration + (run.gentleIntro ? 0 : cameraDuration);
-    run.angle = Math.min(run.introAge, spinDuration) * spinRate;
+    run.angle = Math.min(run.introAge, rolloutDuration + cameraDuration) * spinRate;
     if (approach < 1) {
       const crestSize = run.originSize + (size - run.originSize) * approach;
       const x = run.originX + (landingX - run.originX) * approach;
