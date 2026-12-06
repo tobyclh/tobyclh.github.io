@@ -30,8 +30,8 @@
     { max: Infinity, icon: "🐑" },
   ];
   const size = 52;
-  const rolloutDuration = 0.72;
-  const cameraDuration = 0.32;
+  const rolloutDuration = 0.56;
+  const cameraDuration = 0.24;
   const spinRate = 5.5;
   const jumpHeight = 96;
   // The crest's outer ring occupies about 97% of its SVG viewBox.
@@ -40,10 +40,13 @@
   let run;
   let frame;
 
-  function draw(element, x, y, width, height, angle) {
+  function sizeSprite(element, width, height) {
     element.style.width = `${width}px`;
     element.style.height = `${height}px`;
-    element.style.transform = `translate3d(${x - width / 2}px, ${y - height / 2}px, 0) rotate(${angle}rad)`;
+  }
+
+  function draw(element, x, y, width, height, angle, scale = 1) {
+    element.style.transform = `translate3d(${x - width / 2}px, ${y - height / 2}px, 0) rotate(${angle}rad) scale(${scale})`;
   }
 
   function placePlayer(x, lift, angle = run.angle) {
@@ -78,6 +81,7 @@
     const player = crest.cloneNode();
     player.className = "kamon-player";
     player.alt = "";
+    sizeSprite(player, size, size);
     sprites.append(player);
     run = {
       phase: "intro",
@@ -90,6 +94,8 @@
       originY: mark.top - bounds.top + mark.height / 2,
       originSize: mark.width,
       introAge: 0,
+      gentleIntro: reducedMotion.matches,
+      copyDistance: window.innerWidth,
       angle: 0,
       obstacles: [],
       lastFrame: null,
@@ -98,13 +104,7 @@
     hero.classList.add("kamon-playing");
     game.hidden = false;
     field.focus({ preventScroll: true });
-    if (reducedMotion.matches) {
-      moveCopyOffscreen();
-      revealTrack();
-      newRound();
-    } else {
-      draw(player, run.originX, run.originY, mark.width, mark.height, 0);
-    }
+    draw(player, run.originX, run.originY, size, size, 0, mark.width / size);
     frame = requestAnimationFrame(tick);
   }
 
@@ -114,7 +114,7 @@
   }
 
   function updateCopy(progress) {
-    for (const element of copy) element.style.transform = `translateX(-${progress * window.innerWidth}px)`;
+    for (const element of copy) element.style.transform = `translate3d(-${progress * run.copyDistance}px, 0, 0)`;
   }
 
   function revealTrack() {
@@ -125,14 +125,15 @@
   function animateIntro(dt) {
     run.introAge += dt;
     const approach = Math.min(1, run.introAge / rolloutDuration);
-    const landingX = Math.min(run.width - size / 2, Math.max(run.originX + 32, run.width * 0.76));
-    run.angle = Math.min(run.introAge, rolloutDuration + cameraDuration) * spinRate;
+    const landingX = run.gentleIntro ? run.x : Math.min(run.width - size / 2, Math.max(run.originX + 32, run.width * 0.76));
+    const spinDuration = rolloutDuration + (run.gentleIntro ? 0 : cameraDuration);
+    run.angle = Math.min(run.introAge, spinDuration) * spinRate;
     if (approach < 1) {
       const crestSize = run.originSize + (size - run.originSize) * approach;
       const x = run.originX + (landingX - run.originX) * approach;
       const y = run.originY + (run.ground - ringRadius - run.originY) * approach;
-      draw(run.player, x, y, crestSize, crestSize, run.angle);
-      updateCopy(approach);
+      draw(run.player, x, y, size, size, run.angle, crestSize / size);
+      if (!run.gentleIntro) updateCopy(approach);
       return;
     }
     if (!run.landed) {
@@ -144,7 +145,7 @@
     }
     const elapsed = run.introAge - rolloutDuration;
     timeLabel.textContent = elapsed.toFixed(1);
-    const camera = Math.min(1, elapsed / cameraDuration);
+    const camera = run.gentleIntro ? 1 : Math.min(1, elapsed / cameraDuration);
     const x = landingX + (run.x - landingX) * camera;
     placePlayer(x, 0);
     if (camera === 1) {
@@ -159,6 +160,7 @@
     const type = obstacleTypes[index];
     const element = document.createElement("div");
     element.className = `kamon-obstacle kamon-${type.name}`;
+    sizeSprite(element, type.width, type.height);
     sprites.append(element);
     run.sequence += 1;
     const obstacle = { ...type, element, x: run.width + 45, age: 0, distance: 0, scored: false };
@@ -186,7 +188,7 @@
       y -= 2 * size * 4 * hop * (1 - hop);
     }
     if (obstacle.flight) y = obstacle.flight.targetY - (obstacle.x - run.x) * obstacle.flight.slope;
-    draw(obstacle.element, obstacle.x, y, obstacle.width, obstacle.height, angle);
+    obstacle.render = { y, angle };
     const dx = Math.max(0, Math.abs(run.x - obstacle.x) - halfWidth + 3);
     const dy = Math.max(0, Math.abs(run.ground - ringRadius - lift - y) - halfHeight + 3);
     if (dx ** 2 + dy ** 2 < (ringRadius - 4) ** 2) {
@@ -222,6 +224,20 @@
     run.obstacles = run.obstacles.filter((obstacle) => obstacle.element.isConnected);
   }
 
+  function stepRound(dt) {
+    run.elapsed += dt;
+    let lift = 0;
+    if (run.jumpAge !== null) {
+      run.jumpAge += dt;
+      const progress = run.jumpAge / 0.7;
+      if (progress >= 1) run.jumpAge = null;
+      else lift = jumpHeight * 4 * progress * (1 - progress);
+    }
+    run.lift = lift;
+    run.angle += dt * spinRate;
+    advanceObstacles(dt, lift);
+  }
+
   function tick(now) {
     if (!run || document.hidden) return;
     const frameTime = run.lastFrame === null ? 0 : (now - run.lastFrame) / 1000;
@@ -229,21 +245,19 @@
     if (run.phase === "intro") {
       animateIntro(frameTime);
     } else if (run.phase === "running") {
-      const dt = Math.min(frameTime, 0.035);
-      run.elapsed += dt;
+      // Substep collisions after dropped frames, and paint only once per frame.
+      let remaining = Math.min(frameTime, 0.25);
+      while (remaining > 0 && run.phase === "running") {
+        const dt = Math.min(remaining, 1 / 60);
+        stepRound(dt);
+        remaining -= dt;
+      }
       const time = run.elapsed.toFixed(1);
       if (timeLabel.textContent !== time) timeLabel.textContent = time;
-      const jumpDuration = 0.7;
-      let lift = 0;
-      if (run.jumpAge !== null) {
-        run.jumpAge += dt;
-        const progress = run.jumpAge / jumpDuration;
-        if (progress >= 1) run.jumpAge = null;
-        else lift = jumpHeight * 4 * progress * (1 - progress);
+      placePlayer(run.x, run.lift ?? 0);
+      for (const obstacle of run.obstacles) {
+        if (obstacle.render) draw(obstacle.element, obstacle.x, obstacle.render.y, obstacle.width, obstacle.height, obstacle.render.angle);
       }
-      run.angle += dt * spinRate;
-      placePlayer(run.x, lift);
-      advanceObstacles(dt, lift);
     }
     if (run.phase !== "ended") frame = requestAnimationFrame(tick);
   }

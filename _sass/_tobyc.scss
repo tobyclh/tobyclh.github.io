@@ -163,6 +163,11 @@ body.fixed-top-nav:has(.toby-home) {
   visibility: hidden;
 }
 
+body:has(.kamon-playing) .navbar {
+  background: var(--global-bg-color);
+  backdrop-filter: none;
+}
+
 body:has(.kamon-playing) #back-to-top {
   visibility: hidden;
 }
