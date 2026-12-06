@@ -15,17 +15,11 @@
 }
 
 :root {
+  color-scheme: dark;
   --toby-ink: #f3f0e8;
   --toby-muted: #a9a59b;
   --toby-line: rgba(243, 240, 232, 0.18);
   --toby-accent: #c4ff45;
-}
-
-html[data-theme="light"] {
-  --toby-ink: #161614;
-  --toby-muted: #6a6862;
-  --toby-line: rgba(22, 22, 20, 0.17);
-  --toby-accent: #546f00;
 }
 
 body,
@@ -68,8 +62,7 @@ body {
   }
 }
 
-#search-toggle,
-#light-toggle {
+#search-toggle {
   width: 1.7rem;
   height: 1.7rem;
   font-size: 0.75rem;
@@ -85,12 +78,9 @@ body {
 .toby-home {
   margin: 0 auto;
   max-width: 1240px;
-  padding: 8.5rem 1.5rem 7rem;
+  padding: 2.5rem 1.5rem 4rem;
 }
 
-.toby-kicker,
-.toby-index,
-.toby-location,
 .toby-role,
 .toby-section-heading a {
   color: var(--toby-muted);
@@ -106,21 +96,26 @@ body {
 }
 
 .toby-hero-grid {
-  align-items: end;
+  align-items: center;
   display: grid;
   gap: 3rem;
   grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.8fr);
-  padding: 4rem 0 2rem;
+  padding: 2rem 0;
 }
 
 .toby-hero h1 {
   color: var(--toby-ink);
-  font-size: clamp(4.25rem, 13vw, 11rem);
+  font-size: clamp(4rem, 10vw, 8rem);
   font-weight: 400;
   letter-spacing: -0.13em;
   line-height: 0.78;
   margin: 0;
   text-transform: uppercase;
+}
+
+.toby-last-name {
+  color: inherit;
+  display: block;
 }
 
 .toby-dot {
@@ -132,101 +127,44 @@ body {
   max-width: 22rem;
 }
 
-.toby-portrait {
-  border: 1px solid var(--toby-line);
-  margin: 0;
-  max-width: 28rem;
-  padding: 0.45rem;
-}
-
-.toby-portrait img {
+.toby-kamon {
   display: block;
-  filter: grayscale(1) contrast(1.1);
   height: auto;
-  width: 100%;
+  justify-self: center;
+  width: min(100%, 13rem);
 }
 
-.toby-intro {
-  border-top: 1px solid var(--toby-line);
-  display: grid;
-  gap: 2rem;
-  grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.45fr);
-  padding: 1.2rem 0 5rem;
-}
-
-.toby-intro p:first-child {
-  color: var(--toby-ink);
-  font-size: clamp(1.25rem, 2.2vw, 1.9rem);
-  line-height: 1.4;
-  margin: 0;
-  max-width: 46rem;
-}
-
-.toby-intro p:last-child {
-  margin: 0;
-}
-
-.toby-statement,
-.toby-bio,
 .toby-work {
   border-top: 1px solid var(--toby-line);
 }
 
-.toby-statement {
-  display: grid;
-  gap: 2rem;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  padding: 2rem 0 6rem;
-}
-
-.toby-statement h2 {
-  color: var(--toby-ink);
-  font-size: clamp(2.1rem, 4.8vw, 5.1rem);
-  font-weight: 400;
-  letter-spacing: -0.09em;
-  line-height: 1.05;
-  margin: 0;
-  max-width: 17ch;
-}
-
-.toby-bio {
-  display: grid;
-  gap: 2rem;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  padding: 2rem 0 6rem;
-}
-
-.toby-bio h2,
 .toby-section-heading h2 {
   color: var(--toby-ink);
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.04em;
-  margin: 0 0 2.5rem;
+  margin: 0;
   text-transform: uppercase;
 }
 
 .toby-bio-copy {
-  columns: 2;
-  column-gap: 3rem;
   font-size: 1.02rem;
   line-height: 1.7;
-  max-width: 65rem;
-}
-
-.toby-bio-copy p {
-  break-inside: avoid;
+  max-width: 68ch;
+  padding-bottom: 1.5rem;
 }
 
 .toby-work {
-  padding-top: 2rem;
+  padding-top: 1.25rem;
 }
 
 .toby-section-heading {
   align-items: baseline;
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: 10rem 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  margin-bottom: 1rem;
 }
 
 .toby-section-heading a {
@@ -294,36 +232,31 @@ footer.sticky-bottom {
 
 @media (max-width: 720px) {
   .toby-home {
-    padding: 6.25rem 1.25rem 4rem;
-  }
-
-  .toby-hero-grid,
-  .toby-intro,
-  .toby-statement,
-  .toby-bio,
-  .toby-section-heading {
-    grid-template-columns: 1fr;
+    padding: 1rem 1.25rem 3rem;
   }
 
   .toby-hero-grid {
-    padding-top: 2.5rem;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.5rem 0;
   }
 
-  .toby-portrait {
-    max-width: 100%;
+  .toby-hero h1 {
+    font-size: clamp(2.65rem, 11vw, 4.5rem);
+    letter-spacing: -0.09em;
+    line-height: 1;
   }
 
-  .toby-statement,
-  .toby-bio {
-    gap: 1rem;
-    padding-bottom: 4rem;
+  .toby-last-name {
+    display: inline;
   }
 
-  .toby-bio-copy {
-    columns: 1;
+  .toby-role {
+    margin-top: 0.75rem;
   }
 
-  .toby-section-heading h2 {
-    margin-bottom: 0;
+  .toby-kamon {
+    justify-self: start;
+    width: 6rem;
   }
 }

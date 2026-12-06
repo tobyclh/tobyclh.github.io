@@ -3,48 +3,29 @@ layout: default
 ---
 <main class="toby-home">
   <section class="toby-hero" aria-labelledby="site-title">
-    <div class="toby-kicker">Independent research / character technology</div>
     <div class="toby-hero-grid">
       <div class="toby-hero-copy">
         <h1 id="site-title">
-          Toby<br>
-          Chong<span class="toby-dot">.</span>
+          Toby <span class="toby-last-name">Chong<span class="toby-dot">.</span></span>
         </h1>
         <p class="toby-role">{{ page.subtitle }}</p>
       </div>
       {% if page.profile.image %}
-        <figure class="toby-portrait">
-          {% assign profile_image_path = page.profile.image | prepend: 'assets/img/' %}
-          {% include figure.liquid loading="eager" path=profile_image_path alt="Portrait of Toby Chong" cache_bust=true %}
-        </figure>
+        <img
+          class="toby-kamon"
+          src="{{ page.profile.image | prepend: '/assets/img/' | relative_url }}"
+          alt="Kamon wave crest"
+          width="512"
+          height="512"
+        >
       {% endif %}
     </div>
-    <div class="toby-intro">
-      <p>I research how expressive characters are made: facial animation, performance capture, virtual try-on, and human–computer interaction.</p>
-      <p class="toby-location">
-        Tokyo, Japan<br>
-        TOEI Zukun Research
-      </p>
-    </div>
-  </section>
-
-  <section class="toby-statement" aria-labelledby="statement-title">
-    <p class="toby-index">01</p>
-    <h2 id="statement-title">Making character technology feel less like machinery and more like performance.</h2>
-  </section>
-
-  <section class="toby-bio" aria-labelledby="bio-title">
-    <p class="toby-index">02</p>
-    <div>
-      <h2 id="bio-title">About</h2>
-      <div class="toby-bio-copy">{{ content }}</div>
-    </div>
+    <div class="toby-bio-copy">{{ content }}</div>
   </section>
 
   {% if page.selected_papers %}
     <section class="toby-work" aria-labelledby="work-title">
       <div class="toby-section-heading">
-        <p class="toby-index">03</p>
         <h2 id="work-title">Selected work</h2>
         <a href="{{ '/publications/' | relative_url }}">All publications</a>
       </div>
