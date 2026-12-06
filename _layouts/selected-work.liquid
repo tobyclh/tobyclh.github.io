@@ -1,7 +1,6 @@
 ---
 ---
 {% assign publication_url = '/publications/' | relative_url | append: '#' | append: entry.key %}
-{% assign publication_url = entry.html | default: entry.pdf | default: publication_url %}
 <a class="selected-paper" href="{{ publication_url }}">
   {% if entry.preview %}
     {% assign preview_url = entry.preview %}
