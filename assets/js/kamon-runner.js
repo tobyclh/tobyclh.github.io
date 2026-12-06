@@ -15,7 +15,6 @@
   const scoreLabel = game.querySelector("[data-score]");
   const timeLabel = game.querySelector("[data-time]");
   const retry = game.querySelector("[data-retry]");
-  const copy = [...hero.querySelectorAll(".toby-hero-copy, .toby-bio-copy")];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const crest = start.querySelector("img");
   const obstacleTypes = [
@@ -31,7 +30,6 @@
   ];
   const size = 52;
   const introSpeed = 220;
-  const copyExitDuration = 0.28;
   const spinRate = 5.5;
   const jumpHeight = 96;
   // The crest's outer ring occupies about 97% of its SVG viewBox.
@@ -102,7 +100,6 @@
       landingX,
       rolloutDuration: Math.max(0.56, Math.abs(landingX - originX) / introSpeed),
       cameraDuration: gentleIntro ? 0 : Math.max(0.24, Math.abs(x - landingX) / introSpeed),
-      copyDistance: window.innerWidth,
       angle: 0,
       obstacles: [],
       lastFrame: null,
@@ -115,18 +112,6 @@
     frame = requestAnimationFrame(tick);
   }
 
-  function updateCopy(progress) {
-    for (const element of copy) {
-      element.inert = true;
-      if (progress === 1) {
-        element.style.visibility = "hidden";
-        element.style.removeProperty("transform");
-      } else {
-        element.style.transform = `translate3d(-${progress * run.copyDistance}px, 0, 0)`;
-      }
-    }
-  }
-
   function revealTrack() {
     const bottom = work.getBoundingClientRect().top;
     if (bottom > innerHeight - 54) window.scrollBy({ top: bottom - innerHeight + 54, behavior: "instant" });
@@ -135,11 +120,6 @@
   function animateIntro(dt) {
     run.introAge += dt;
     const { landingX, rolloutDuration, cameraDuration } = run;
-    if (!run.copyExited) {
-      const progress = run.gentleIntro ? 1 : Math.min(1, run.introAge / copyExitDuration);
-      updateCopy(progress);
-      run.copyExited = progress === 1;
-    }
     const approach = Math.min(1, run.introAge / rolloutDuration);
     run.angle = Math.min(run.introAge, rolloutDuration + cameraDuration) * spinRate;
     if (approach < 1) {
@@ -286,11 +266,6 @@
     sprites.replaceChildren();
     game.hidden = hud.hidden = help.hidden = result.hidden = true;
     hero.classList.remove("kamon-playing");
-    for (const element of copy) {
-      element.inert = false;
-      element.style.removeProperty("transform");
-      element.style.removeProperty("visibility");
-    }
     window.scrollTo({ top: scrollY, behavior: "instant" });
     start.focus({ preventScroll: true });
   }

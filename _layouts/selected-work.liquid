@@ -7,7 +7,8 @@
     {% unless preview_url contains '://' %}
       {% assign preview_url = preview_url | prepend: '/assets/img/publication_preview/' | relative_url %}
     {% endunless %}
-    <img src="{{ preview_url }}" alt="" loading="lazy" width="320" height="200">
+    <img src="{{ preview_url }}" alt="{{ entry.title | escape }}" loading="lazy" width="320" height="200">
+  {% else %}
+    <span class="sr-only">{{ entry.title }}</span>
   {% endif %}
-  <h3>{{ entry.title }}</h3>
 </a>
