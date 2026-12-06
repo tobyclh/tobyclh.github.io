@@ -75,10 +75,19 @@ body {
   }
 }
 
+body.fixed-top-nav:has(.toby-home) {
+  padding-top: 5.5rem;
+}
+
 .toby-home {
   margin: 0 auto;
   max-width: 1240px;
-  padding: 2.5rem 1.5rem 4rem;
+  padding: 1rem 1.5rem 4rem;
+}
+
+.container.mt-5 > .toby-home {
+  // Offset the outer layout's 3rem spacing on the homepage.
+  margin-top: -3rem;
 }
 
 .toby-role,
@@ -90,17 +99,12 @@ body {
   text-transform: uppercase;
 }
 
-.toby-hero {
-  border-top: 1px solid var(--toby-line);
-  padding-top: 1rem;
-}
-
 .toby-hero-grid {
   align-items: center;
   display: grid;
   gap: 3rem;
   grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.8fr);
-  padding: 2rem 0;
+  padding: 1.25rem 0 2rem;
 }
 
 .toby-hero h1 {
@@ -238,7 +242,7 @@ footer.sticky-bottom {
   .toby-hero-grid {
     gap: 1.5rem;
     grid-template-columns: minmax(0, 1fr);
-    padding: 1.5rem 0;
+    padding: 0.75rem 0 1.5rem;
   }
 
   .toby-hero h1 {
