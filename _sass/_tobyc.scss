@@ -263,9 +263,20 @@ body:has(.kamon-playing) #back-to-top {
   border: 1px solid var(--toby-line);
 }
 
-.kamon-result p {
+.kamon-result-summary {
   grid-column: 1 / -1;
   margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  text-align: left;
+}
+
+.kamon-result-icon {
+  flex: none;
+  font-size: 2em;
+  line-height: 1;
 }
 
 .kamon-result kbd {

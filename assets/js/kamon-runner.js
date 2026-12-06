@@ -10,6 +10,8 @@
   const hud = game.querySelector(".kamon-hud");
   const help = game.querySelector(".kamon-help");
   const result = game.querySelector(".kamon-result");
+  const resultIcon = result.querySelector(".kamon-result-icon");
+  const resultText = result.querySelector(".kamon-result-text");
   const scoreLabel = game.querySelector("[data-score]");
   const timeLabel = game.querySelector("[data-time]");
   const retry = game.querySelector("[data-retry]");
@@ -20,6 +22,12 @@
     { name: "potato", width: 34, height: 23 },
     { name: "tomato", width: 29, height: 30 },
     { name: "asparagus", width: 13, height: 45 },
+  ];
+  const barbecueTiers = [
+    { max: 5, icon: "🐖", name: "Pig" },
+    { max: 15, icon: "🐄", name: "Cow" },
+    { max: 30, icon: "🦞", name: "Lobster" },
+    { max: Infinity, icon: "🐑", name: "Sheep" },
   ];
   const size = 52;
   const rolloutDuration = 0.72;
@@ -185,7 +193,9 @@
       run.phase = "ended";
       help.hidden = true;
       result.hidden = false;
-      result.querySelector("p").textContent = `Run ended. Score ${run.score} · ${run.elapsed.toFixed(1)}s`;
+      const tier = barbecueTiers.find(({ max }) => run.score <= max);
+      resultIcon.textContent = tier.icon;
+      resultText.textContent = `${tier.name} · Score ${run.score} · ${run.elapsed.toFixed(1)}s`;
       retry.focus({ preventScroll: true });
       return;
     }
