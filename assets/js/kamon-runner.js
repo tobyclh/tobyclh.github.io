@@ -43,9 +43,17 @@
   }
 
   function newRound(elapsed = 0) {
-    Object.assign(run, { phase: "running", elapsed, score: 0, nextObstacle: elapsed + 0.35, sequence: 0, jumpAge: null, lastFrame: null });
-    run.obstacle?.element.remove();
-    run.obstacle = null;
+    for (const obstacle of run.obstacles) obstacle.element.remove();
+    Object.assign(run, {
+      phase: "running",
+      elapsed,
+      score: 0,
+      nextObstacle: elapsed + 0.12,
+      sequence: 0,
+      jumpAge: null,
+      lastFrame: null,
+      obstacles: [],
+    });
     scoreLabel.textContent = "0";
     timeLabel.textContent = elapsed.toFixed(1);
     result.hidden = true;
@@ -75,6 +83,7 @@
       originSize: mark.width,
       introAge: 0,
       angle: 0,
+      obstacles: [],
       lastFrame: null,
       scrollY: window.scrollY,
     };
@@ -144,20 +153,17 @@
     element.className = `kamon-obstacle kamon-${type.name}`;
     sprites.append(element);
     run.sequence += 1;
-    run.obstacle = { ...type, element, x: run.width + type.height, age: 0, distance: 0, scored: false };
+    const obstacle = { ...type, element, x: run.width + 45, age: 0, distance: 0, scored: false };
     if (type.name === "asparagus") {
       const groundCenter = run.ground - ringRadius;
       const targetY = groundCenter - (Math.random() < 0.5 ? 0 : jumpHeight);
       const entryY = targetY - 32 - Math.random() * Math.min(130, Math.max(0, targetY - 56));
-      run.obstacle.flight = { targetY, slope: (targetY - entryY) / (run.width - run.x) };
+      obstacle.flight = { targetY, slope: (targetY - entryY) / (run.width - run.x) };
     }
+    run.obstacles.push(obstacle);
   }
 
-  function advanceObstacle(dt, lift) {
-    if (!run.obstacle && run.elapsed >= run.nextObstacle) spawnObstacle();
-    const obstacle = run.obstacle;
-    if (!obstacle) return;
-    const speed = Math.min((run.width - run.x) / 0.8, 265 + run.elapsed * 4, 495);
+  function advanceObstacle(obstacle, dt, lift, speed) {
     obstacle.age += dt;
     obstacle.distance += speed * dt;
     obstacle.x -= speed * dt;
@@ -189,9 +195,21 @@
     }
     if (obstacle.x + halfWidth < 0) {
       obstacle.element.remove();
-      run.obstacle = null;
-      run.nextObstacle = run.elapsed + 0.24;
     }
+  }
+
+  function advanceObstacles(dt, lift) {
+    const difficulty = Math.min(1, run.elapsed / 65);
+    const speed = Math.min(310 + 210 * difficulty, (run.width - run.x) / (0.82 - 0.16 * difficulty));
+    if (run.elapsed >= run.nextObstacle) {
+      spawnObstacle();
+      run.nextObstacle = run.elapsed + 1.22 - 0.39 * difficulty;
+    }
+    for (const obstacle of run.obstacles) {
+      advanceObstacle(obstacle, dt, lift, speed);
+      if (run.phase === "ended") break;
+    }
+    run.obstacles = run.obstacles.filter((obstacle) => obstacle.element.isConnected);
   }
 
   function tick(now) {
@@ -215,7 +233,7 @@
       }
       run.angle += dt * spinRate;
       placePlayer(run.x, lift);
-      advanceObstacle(dt, lift);
+      advanceObstacles(dt, lift);
     }
     if (run.phase !== "ended") frame = requestAnimationFrame(tick);
   }
