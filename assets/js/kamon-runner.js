@@ -24,10 +24,10 @@
     { name: "asparagus", width: 13, height: 45 },
   ];
   const barbecueTiers = [
-    { max: 5, icon: "🐖", name: "Pig" },
-    { max: 15, icon: "🐄", name: "Cow" },
-    { max: 30, icon: "🦞", name: "Lobster" },
-    { max: Infinity, icon: "🐑", name: "Sheep" },
+    { max: 5, icon: "🐖" },
+    { max: 15, icon: "🐄" },
+    { max: 30, icon: "🦞" },
+    { max: Infinity, icon: "🐑" },
   ];
   const size = 52;
   const rolloutDuration = 0.72;
@@ -195,7 +195,7 @@
       result.hidden = false;
       const tier = barbecueTiers.find(({ max }) => run.score <= max);
       resultIcon.textContent = tier.icon;
-      resultText.textContent = `${tier.name} · Score ${run.score} · ${run.elapsed.toFixed(1)}s`;
+      resultText.textContent = `Score ${run.score} · ${run.elapsed.toFixed(1)}s`;
       retry.focus({ preventScroll: true });
       return;
     }
