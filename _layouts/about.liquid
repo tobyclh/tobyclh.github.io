@@ -11,16 +11,36 @@ layout: default
         <p class="toby-role">{{ page.subtitle }}</p>
       </div>
       {% if page.profile.image %}
-        <img
-          class="toby-kamon"
-          src="{{ page.profile.image | prepend: '/assets/img/' | relative_url }}"
-          alt="Kamon wave crest"
-          width="512"
-          height="512"
-        >
+        {% capture kamon %}
+          <img class="toby-kamon" src="{{ page.profile.image | prepend: '/assets/img/' | relative_url }}" alt="Kamon wave crest" width="512" height="512">
+        {% endcapture %}
+        {% if page.selected_papers %}
+          <button class="kamon-start" type="button" aria-label="Play Kamon runner" disabled>{{ kamon }}</button>
+        {% else %}
+          {{ kamon }}
+        {% endif %}
       {% endif %}
     </div>
     <div class="toby-bio-copy">{{ content }}</div>
+    {% if page.profile.image and page.selected_papers %}
+      <div class="kamon-game" hidden>
+        <button class="kamon-quit" type="button" aria-label="Quit game">[ x ]</button>
+        <div class="kamon-field" tabindex="0" aria-label="Kamon runner. Press Space or Up, or tap the track to jump. Press Escape to quit.">
+          <div class="kamon-sprites" aria-hidden="true"></div>
+          <div class="kamon-hud" hidden>
+            <span>Score <span data-score>0</span></span>
+            <span>Time <span data-time>0.0</span>s</span>
+          </div>
+          <p class="kamon-help" hidden>Space / ↑ / tap to jump</p>
+        </div>
+        <div class="kamon-result" hidden>
+          <p role="status"></p>
+          <button type="button" data-retry>Retry</button>
+          <button type="button" data-exit>Exit</button>
+        </div>
+      </div>
+      <script src="{{ '/assets/js/kamon-runner.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+    {% endif %}
   </section>
 
   {% if page.selected_papers %}

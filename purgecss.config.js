@@ -23,5 +23,9 @@ module.exports = {
     // and page chrome (scroll-progress bar, ToC) bleeds through a zoomed image.
     "medium-zoom-overlay",
     "medium-zoom-image--opened",
+    // The runner creates these obstacle elements in JavaScript.
+    "kamon-potato",
+    "kamon-tomato",
+    "kamon-asparagus",
   ],
 };

@@ -1,0 +1,256 @@
+(() => {
+  const start = document.querySelector(".kamon-start");
+  const game = document.querySelector(".kamon-game");
+  const work = document.querySelector(".toby-work");
+  if (!start || !game || !work) return;
+
+  const hero = game.closest(".toby-hero");
+  const field = game.querySelector(".kamon-field");
+  const sprites = game.querySelector(".kamon-sprites");
+  const hud = game.querySelector(".kamon-hud");
+  const help = game.querySelector(".kamon-help");
+  const result = game.querySelector(".kamon-result");
+  const scoreLabel = game.querySelector("[data-score]");
+  const timeLabel = game.querySelector("[data-time]");
+  const retry = game.querySelector("[data-retry]");
+  const copy = [...hero.querySelectorAll(".toby-hero-copy, .toby-bio-copy")];
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const crest = start.querySelector("img");
+  const obstacleTypes = [
+    { name: "potato", width: 34, height: 23 },
+    { name: "tomato", width: 29, height: 30 },
+    { name: "asparagus", width: 13, height: 45 },
+  ];
+  const size = 52;
+  // The crest's outer ring occupies about 97% of its SVG viewBox.
+  const ringRadius = size * 0.484;
+  const playerX = (width) => Math.min(190, width * 0.26);
+  let run;
+  let frame;
+
+  function draw(element, x, y, width, height, angle) {
+    element.style.width = `${width}px`;
+    element.style.height = `${height}px`;
+    element.style.transform = `translate3d(${x - width / 2}px, ${y - height / 2}px, 0) rotate(${angle}rad)`;
+  }
+
+  function placePlayer(x, lift, angle = run.angle) {
+    draw(run.player, x, run.ground - ringRadius - lift, size, size, angle);
+  }
+
+  function newRound(elapsed = 0) {
+    Object.assign(run, { phase: "running", elapsed, score: 0, nextObstacle: elapsed + 0.35, sequence: 0, jumpAge: null, lastFrame: null });
+    run.obstacle?.element.remove();
+    run.obstacle = null;
+    scoreLabel.textContent = "0";
+    timeLabel.textContent = elapsed.toFixed(1);
+    result.hidden = true;
+    hud.hidden = false;
+    help.hidden = false;
+    field.focus({ preventScroll: true });
+    placePlayer(run.x, 0);
+  }
+
+  function startGame() {
+    if (run) return;
+    const bounds = hero.getBoundingClientRect();
+    const mark = crest.getBoundingClientRect();
+    const player = crest.cloneNode();
+    player.className = "kamon-player";
+    player.alt = "";
+    sprites.append(player);
+    run = {
+      phase: "intro",
+      player,
+      width: bounds.width,
+      height: bounds.height,
+      ground: work.getBoundingClientRect().top - bounds.top,
+      x: playerX(bounds.width),
+      originX: mark.left - bounds.left + mark.width / 2,
+      originY: mark.top - bounds.top + mark.height / 2,
+      originSize: mark.width,
+      introAge: 0,
+      angle: 0,
+      lastFrame: null,
+      scrollY: window.scrollY,
+    };
+    hero.classList.add("kamon-playing");
+    game.hidden = false;
+    field.focus({ preventScroll: true });
+    if (reducedMotion.matches) {
+      moveCopyOffscreen();
+      revealTrack();
+      newRound();
+    } else {
+      draw(player, run.originX, run.originY, mark.width, mark.height, 0);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
+  function moveCopyOffscreen() {
+    for (const element of copy) element.inert = true;
+    updateCopy(1);
+  }
+
+  function updateCopy(progress) {
+    for (const element of copy) element.style.transform = `translateX(-${progress * window.innerWidth}px)`;
+  }
+
+  function revealTrack() {
+    const bottom = work.getBoundingClientRect().top;
+    if (bottom > innerHeight - 54) window.scrollBy({ top: bottom - innerHeight + 54, behavior: "instant" });
+  }
+
+  function animateIntro(dt) {
+    run.introAge += dt;
+    const approach = Math.min(1, run.introAge / 0.72);
+    const landingX = Math.min(run.width - size / 2, Math.max(run.originX + 32, run.width * 0.76));
+    if (approach < 1) {
+      const crestSize = run.originSize + (size - run.originSize) * approach;
+      const x = run.originX + (landingX - run.originX) * approach;
+      const y = run.originY + (run.ground - ringRadius - run.originY) * approach ** 2 - 28 * Math.sin(Math.PI * approach);
+      draw(run.player, x, y, crestSize, crestSize, approach * Math.PI * 2);
+      updateCopy(approach);
+      return;
+    }
+    if (!run.landed) {
+      run.landed = true;
+      moveCopyOffscreen();
+      revealTrack();
+      hud.hidden = false;
+      scoreLabel.textContent = "0";
+    }
+    const elapsed = run.introAge - 0.72;
+    timeLabel.textContent = elapsed.toFixed(1);
+    const camera = Math.min(1, elapsed / 0.32);
+    const x = landingX + (run.x - landingX) * (camera * camera * (3 - 2 * camera));
+    run.angle = Math.PI * 2 + camera * 1.5;
+    placePlayer(x, 0);
+    if (camera === 1) newRound(elapsed);
+  }
+
+  function spawnObstacle() {
+    const index = run.sequence < obstacleTypes.length ? run.sequence : Math.floor(Math.random() * obstacleTypes.length);
+    const type = obstacleTypes[index];
+    const element = document.createElement("div");
+    element.className = `kamon-obstacle kamon-${type.name}`;
+    sprites.append(element);
+    run.sequence += 1;
+    run.obstacle = { ...type, element, x: run.width + type.height, age: 0, distance: 0, scored: false };
+  }
+
+  function advanceObstacle(dt, lift) {
+    if (!run.obstacle && run.elapsed >= run.nextObstacle) spawnObstacle();
+    const obstacle = run.obstacle;
+    if (!obstacle) return;
+    const speed = Math.min((run.width - run.x) / 0.8, 265 + run.elapsed * 4, 495);
+    obstacle.age += dt;
+    obstacle.distance += speed * dt;
+    obstacle.x -= speed * dt;
+    let angle = -obstacle.distance / 14;
+    const slope = 0.18;
+    if (obstacle.name === "asparagus") angle = -Math.PI / 2 - Math.atan(slope);
+    const halfWidth = (Math.abs(Math.cos(angle)) * obstacle.width + Math.abs(Math.sin(angle)) * obstacle.height) / 2;
+    const halfHeight = (Math.abs(Math.sin(angle)) * obstacle.width + Math.abs(Math.cos(angle)) * obstacle.height) / 2;
+    const verticalRadius = Math.hypot((Math.sin(angle) * obstacle.width) / 2, (Math.cos(angle) * obstacle.height) / 2);
+    let y = run.ground - verticalRadius;
+    if (obstacle.name === "tomato") y -= 22 * Math.abs(Math.sin(obstacle.age * 6));
+    if (obstacle.name === "asparagus") y = run.ground - 78 - (obstacle.x - run.x) * slope;
+    draw(obstacle.element, obstacle.x, y, obstacle.width, obstacle.height, angle);
+    const dx = Math.max(0, Math.abs(run.x - obstacle.x) - halfWidth + 3);
+    const dy = Math.max(0, Math.abs(run.ground - ringRadius - lift - y) - halfHeight + 3);
+    if (dx ** 2 + dy ** 2 < (ringRadius - 4) ** 2) {
+      run.phase = "ended";
+      help.hidden = true;
+      result.hidden = false;
+      result.querySelector("p").textContent = `Run ended. Score ${run.score} · ${run.elapsed.toFixed(1)}s`;
+      retry.focus({ preventScroll: true });
+      return;
+    }
+    if (!obstacle.scored && obstacle.x + halfWidth < run.x - ringRadius) {
+      obstacle.scored = true;
+      scoreLabel.textContent = String(++run.score);
+    }
+    if (obstacle.x + halfWidth < 0) {
+      obstacle.element.remove();
+      run.obstacle = null;
+      run.nextObstacle = run.elapsed + 0.24;
+    }
+  }
+
+  function tick(now) {
+    if (!run || document.hidden) return;
+    const dt = run.lastFrame === null ? 0 : Math.min((now - run.lastFrame) / 1000, 0.035);
+    run.lastFrame = now;
+    if (run.phase === "intro") {
+      animateIntro(dt);
+    } else if (run.phase === "running") {
+      run.elapsed += dt;
+      const time = run.elapsed.toFixed(1);
+      if (timeLabel.textContent !== time) timeLabel.textContent = time;
+      const jumpDuration = 0.7;
+      let lift = 0;
+      if (run.jumpAge !== null) {
+        run.jumpAge += dt;
+        const progress = run.jumpAge / jumpDuration;
+        if (progress >= 1) run.jumpAge = null;
+        else lift = 96 * 4 * progress * (1 - progress);
+      }
+      run.angle += dt * 5.5;
+      placePlayer(run.x, lift);
+      advanceObstacle(dt, lift);
+    }
+    if (run.phase !== "ended") frame = requestAnimationFrame(tick);
+  }
+
+  function jump() {
+    if (run?.phase === "running" && run.jumpAge === null) run.jumpAge = 0;
+  }
+
+  function exitGame() {
+    if (!run) return;
+    cancelAnimationFrame(frame);
+    const { scrollY } = run;
+    run = null;
+    sprites.replaceChildren();
+    game.hidden = hud.hidden = help.hidden = result.hidden = true;
+    hero.classList.remove("kamon-playing");
+    for (const element of copy) {
+      element.inert = false;
+      element.style.removeProperty("transform");
+    }
+    window.scrollTo({ top: scrollY, behavior: "instant" });
+    start.focus({ preventScroll: true });
+  }
+
+  start.disabled = false;
+  start.addEventListener("click", startGame);
+  game.querySelector(".kamon-quit").addEventListener("click", exitGame);
+  game.querySelector("[data-exit]").addEventListener("click", exitGame);
+  retry.addEventListener("click", () => {
+    newRound();
+    frame = requestAnimationFrame(tick);
+  });
+  field.addEventListener("click", jump);
+  document.addEventListener("keydown", (event) => {
+    if (!run) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      exitGame();
+    } else if (event.target === field && (event.code === "Space" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      if (!event.repeat) jump();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!run || run.phase === "ended") return;
+    cancelAnimationFrame(frame);
+    run.lastFrame = null;
+    if (!document.hidden) frame = requestAnimationFrame(tick);
+  });
+  new ResizeObserver(() => {
+    if (!run) return;
+    const bounds = hero.getBoundingClientRect();
+    if (Math.abs(bounds.width - run.width) > 1 || Math.abs(bounds.height - run.height) > 1) exitGame();
+  }).observe(hero);
+})();
