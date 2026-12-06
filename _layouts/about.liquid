@@ -35,8 +35,8 @@ layout: default
         </div>
         <div class="kamon-result" hidden>
           <p role="status"></p>
-          <button type="button" data-retry>Retry</button>
-          <button type="button" data-exit>Exit</button>
+          <button type="button" data-retry aria-keyshortcuts="R">Retry <kbd>R</kbd></button>
+          <button type="button" data-exit aria-keyshortcuts="Escape">Exit <kbd>Esc</kbd></button>
         </div>
       </div>
       <script src="{{ '/assets/js/kamon-runner.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

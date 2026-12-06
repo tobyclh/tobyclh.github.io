@@ -225,8 +225,7 @@ body:has(.kamon-playing) #back-to-top {
 }
 
 .kamon-hud,
-.kamon-help,
-.kamon-result {
+.kamon-help {
   position: absolute;
   right: 0;
   font-size: 0.875rem;
@@ -245,10 +244,33 @@ body:has(.kamon-playing) #back-to-top {
 }
 
 .kamon-result {
-  bottom: 3.5rem;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1040;
+  width: 32rem;
+  min-height: 11rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 1rem;
+  max-width: calc(100vw - 2rem);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: clamp(1rem, 4vw, 1.75rem);
   background: var(--global-bg-color);
-  padding: 0.75rem;
+  padding: clamp(1rem, 5vw, 2rem);
   border: 1px solid var(--toby-line);
+}
+
+.kamon-result p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.kamon-result kbd {
+  font: inherit;
+  color: var(--toby-muted);
 }
 
 .kamon-game button {

@@ -262,16 +262,21 @@
   start.addEventListener("click", startGame);
   game.querySelector(".kamon-quit").addEventListener("click", exitGame);
   game.querySelector("[data-exit]").addEventListener("click", exitGame);
-  retry.addEventListener("click", () => {
+  function retryGame() {
+    if (run?.phase !== "ended") return;
     newRound();
     frame = requestAnimationFrame(tick);
-  });
+  }
+  retry.addEventListener("click", retryGame);
   field.addEventListener("click", jump);
   document.addEventListener("keydown", (event) => {
     if (!run) return;
     if (event.key === "Escape") {
       event.preventDefault();
       exitGame();
+    } else if (run.phase === "ended" && event.key.toLowerCase() === "r" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      if (!event.repeat) retryGame();
     } else if (event.target === field && (event.code === "Space" || event.key === "ArrowUp")) {
       event.preventDefault();
       if (!event.repeat) jump();
