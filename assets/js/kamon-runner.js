@@ -22,6 +22,9 @@
     { name: "asparagus", width: 13, height: 45 },
   ];
   const size = 52;
+  const rolloutDuration = 0.72;
+  const cameraDuration = 0.32;
+  const spinRate = 5.5;
   // The crest's outer ring occupies about 97% of its SVG viewBox.
   const ringRadius = size * 0.484;
   const playerX = (width) => Math.min(190, width * 0.26);
@@ -103,13 +106,14 @@
 
   function animateIntro(dt) {
     run.introAge += dt;
-    const approach = Math.min(1, run.introAge / 0.72);
+    const approach = Math.min(1, run.introAge / rolloutDuration);
     const landingX = Math.min(run.width - size / 2, Math.max(run.originX + 32, run.width * 0.76));
+    run.angle = Math.min(run.introAge, rolloutDuration + cameraDuration) * spinRate;
     if (approach < 1) {
       const crestSize = run.originSize + (size - run.originSize) * approach;
       const x = run.originX + (landingX - run.originX) * approach;
-      const y = run.originY + (run.ground - ringRadius - run.originY) * approach ** 2 - 28 * Math.sin(Math.PI * approach);
-      draw(run.player, x, y, crestSize, crestSize, approach * Math.PI * 2);
+      const y = run.originY + (run.ground - ringRadius - run.originY) * approach;
+      draw(run.player, x, y, crestSize, crestSize, run.angle);
       updateCopy(approach);
       return;
     }
@@ -120,13 +124,16 @@
       hud.hidden = false;
       scoreLabel.textContent = "0";
     }
-    const elapsed = run.introAge - 0.72;
+    const elapsed = run.introAge - rolloutDuration;
     timeLabel.textContent = elapsed.toFixed(1);
-    const camera = Math.min(1, elapsed / 0.32);
-    const x = landingX + (run.x - landingX) * (camera * camera * (3 - 2 * camera));
-    run.angle = Math.PI * 2 + camera * 1.5;
+    const camera = Math.min(1, elapsed / cameraDuration);
+    const x = landingX + (run.x - landingX) * camera;
     placePlayer(x, 0);
-    if (camera === 1) newRound(elapsed);
+    if (camera === 1) {
+      const lastFrame = run.lastFrame;
+      newRound(elapsed);
+      run.lastFrame = lastFrame;
+    }
   }
 
   function spawnObstacle() {
@@ -154,7 +161,10 @@
     const halfHeight = (Math.abs(Math.sin(angle)) * obstacle.width + Math.abs(Math.cos(angle)) * obstacle.height) / 2;
     const verticalRadius = Math.hypot((Math.sin(angle) * obstacle.width) / 2, (Math.cos(angle) * obstacle.height) / 2);
     let y = run.ground - verticalRadius;
-    if (obstacle.name === "tomato") y -= 22 * Math.abs(Math.sin(obstacle.age * 6));
+    if (obstacle.name === "tomato") {
+      const hop = (obstacle.age / 1.15) % 1;
+      y -= 2 * size * 4 * hop * (1 - hop);
+    }
     if (obstacle.name === "asparagus") y = run.ground - 78 - (obstacle.x - run.x) * slope;
     draw(obstacle.element, obstacle.x, y, obstacle.width, obstacle.height, angle);
     const dx = Math.max(0, Math.abs(run.x - obstacle.x) - halfWidth + 3);
@@ -180,11 +190,12 @@
 
   function tick(now) {
     if (!run || document.hidden) return;
-    const dt = run.lastFrame === null ? 0 : Math.min((now - run.lastFrame) / 1000, 0.035);
+    const frameTime = run.lastFrame === null ? 0 : (now - run.lastFrame) / 1000;
     run.lastFrame = now;
     if (run.phase === "intro") {
-      animateIntro(dt);
+      animateIntro(frameTime);
     } else if (run.phase === "running") {
+      const dt = Math.min(frameTime, 0.035);
       run.elapsed += dt;
       const time = run.elapsed.toFixed(1);
       if (timeLabel.textContent !== time) timeLabel.textContent = time;
@@ -196,7 +207,7 @@
         if (progress >= 1) run.jumpAge = null;
         else lift = 96 * 4 * progress * (1 - progress);
       }
-      run.angle += dt * 5.5;
+      run.angle += dt * spinRate;
       placePlayer(run.x, lift);
       advanceObstacle(dt, lift);
     }
