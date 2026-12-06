@@ -31,6 +31,7 @@
   ];
   const size = 52;
   const introSpeed = 220;
+  const copyExitDuration = 0.28;
   const spinRate = 5.5;
   const jumpHeight = 96;
   // The crest's outer ring occupies about 97% of its SVG viewBox.
@@ -114,13 +115,16 @@
     frame = requestAnimationFrame(tick);
   }
 
-  function moveCopyOffscreen() {
-    for (const element of copy) element.inert = true;
-    updateCopy(1);
-  }
-
   function updateCopy(progress) {
-    for (const element of copy) element.style.transform = `translate3d(-${progress * run.copyDistance}px, 0, 0)`;
+    for (const element of copy) {
+      element.inert = true;
+      if (progress === 1) {
+        element.style.visibility = "hidden";
+        element.style.removeProperty("transform");
+      } else {
+        element.style.transform = `translate3d(-${progress * run.copyDistance}px, 0, 0)`;
+      }
+    }
   }
 
   function revealTrack() {
@@ -131,6 +135,11 @@
   function animateIntro(dt) {
     run.introAge += dt;
     const { landingX, rolloutDuration, cameraDuration } = run;
+    if (!run.copyExited) {
+      const progress = run.gentleIntro ? 1 : Math.min(1, run.introAge / copyExitDuration);
+      updateCopy(progress);
+      run.copyExited = progress === 1;
+    }
     const approach = Math.min(1, run.introAge / rolloutDuration);
     run.angle = Math.min(run.introAge, rolloutDuration + cameraDuration) * spinRate;
     if (approach < 1) {
@@ -138,12 +147,10 @@
       const x = run.originX + (landingX - run.originX) * approach;
       const y = run.originY + (run.ground - ringRadius - run.originY) * approach;
       draw(run.player, x, y, size, size, run.angle, crestSize / size);
-      if (!run.gentleIntro) updateCopy(approach);
       return;
     }
     if (!run.landed) {
       run.landed = true;
-      moveCopyOffscreen();
       revealTrack();
       hud.hidden = false;
       scoreLabel.textContent = "0";
@@ -282,6 +289,7 @@
     for (const element of copy) {
       element.inert = false;
       element.style.removeProperty("transform");
+      element.style.removeProperty("visibility");
     }
     window.scrollTo({ top: scrollY, behavior: "instant" });
     start.focus({ preventScroll: true });
