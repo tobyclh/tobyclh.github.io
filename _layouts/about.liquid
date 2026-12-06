@@ -2,8 +2,14 @@
 layout: default
 ---
 <main class="toby-home">
-  <section class="toby-hero" aria-label="{{ site.title | escape }}">
+  <section class="toby-hero" aria-labelledby="site-title">
     <div class="toby-hero-grid">
+      <div class="toby-hero-copy">
+        <h1 id="site-title">
+          Toby <span class="toby-last-name">Chong<span class="toby-dot">.</span></span>
+        </h1>
+        <p class="toby-role">{{ page.subtitle }}</p>
+      </div>
       {% if page.profile.image %}
         {% capture kamon %}
           <img class="toby-kamon" src="{{ page.profile.image | prepend: '/assets/img/' | relative_url }}" alt="Kamon wave crest" width="512" height="512">
@@ -15,6 +21,7 @@ layout: default
         {% endif %}
       {% endif %}
     </div>
+    <div class="toby-bio-copy">{{ content }}</div>
     {% if page.profile.image and page.selected_papers %}
       <div class="kamon-game" hidden>
         <button class="kamon-quit" type="button" aria-label="Quit game">[ x ]</button>
@@ -40,7 +47,11 @@ layout: default
   </section>
 
   {% if page.selected_papers %}
-    <section class="toby-work toby-publications" aria-label="Selected work">
+    <section class="toby-work toby-publications" aria-labelledby="work-title">
+      <div class="toby-section-heading">
+        <h2 id="work-title">Selected work</h2>
+        <a href="{{ '/publications/' | relative_url }}">All publications</a>
+      </div>
       {% bibliography --group_by none --query @*[selected=true]* --template selected-work %}
     </section>
   {% endif %}

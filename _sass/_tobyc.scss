@@ -90,11 +90,45 @@ body.fixed-top-nav:has(.toby-home) {
   margin-top: -3rem;
 }
 
+.toby-role,
+.toby-section-heading a {
+  color: var(--toby-muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
 .toby-hero-grid {
+  align-items: center;
   display: grid;
-  place-items: center;
-  min-height: clamp(21rem, 55svh, 34rem);
-  padding: 1rem 0;
+  gap: 3rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.8fr);
+  padding: 1.25rem 0 2rem;
+}
+
+.toby-hero h1 {
+  color: var(--toby-ink);
+  font-size: clamp(4rem, 10vw, 8rem);
+  font-weight: 400;
+  letter-spacing: -0.13em;
+  line-height: 0.78;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.toby-last-name {
+  color: inherit;
+  display: block;
+}
+
+.toby-dot {
+  color: var(--toby-accent);
+}
+
+.toby-role {
+  margin: 2rem 0 0;
+  max-width: 22rem;
 }
 
 .toby-kamon {
@@ -279,8 +313,43 @@ button.kamon-quit {
   border-top: 1px solid var(--toby-line);
 }
 
+.toby-section-heading h2 {
+  color: var(--toby-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.toby-bio-copy {
+  font-size: 1.02rem;
+  line-height: 1.7;
+  max-width: 68ch;
+  padding-bottom: 1.5rem;
+}
+
 .toby-work {
-  padding-top: 1rem;
+  padding-top: 1.25rem;
+}
+
+.toby-section-heading {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.toby-section-heading a {
+  color: var(--toby-ink);
+  text-decoration: none;
+}
+
+.toby-section-heading a:hover {
+  color: var(--toby-accent);
+  text-decoration: none;
 }
 
 .toby-publications .bibliography {
@@ -323,8 +392,29 @@ footer.sticky-bottom {
     padding: 1rem 1.25rem 3rem;
   }
 
+  .toby-hero-grid {
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.75rem 0 1.5rem;
+  }
+
+  .toby-hero h1 {
+    font-size: clamp(2.65rem, 11vw, 4.5rem);
+    letter-spacing: -0.09em;
+    line-height: 1;
+  }
+
+  .toby-last-name {
+    display: inline;
+  }
+
+  .toby-role {
+    margin-top: 0.75rem;
+  }
+
   .toby-kamon,
   .kamon-start {
+    justify-self: start;
     width: 6rem;
   }
 }

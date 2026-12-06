@@ -1,28 +1,9 @@
-import { highlightSearchTerm } from "./highlight-search-term.js";
-
 document.addEventListener("DOMContentLoaded", function () {
-  // actual bibsearch logic
   const filterItems = (searchTerm) => {
-    document.querySelectorAll(".bibliography, .unloaded").forEach((element) => element.classList.remove("unloaded"));
-
-    // highlight-search-term
-    if (CSS.highlights) {
-      const nonMatchingElements = highlightSearchTerm({ search: searchTerm, selector: ".bibliography > li" });
-      if (nonMatchingElements == null) {
-        return;
-      }
-      nonMatchingElements.forEach((element) => {
-        element.classList.add("unloaded");
-      });
-    } else {
-      // Simply add unloaded class to all non-matching items if Browser does not support CSS highlights
-      document.querySelectorAll(".bibliography > li").forEach((element, index) => {
-        const text = element.innerText.toLowerCase();
-        if (text.indexOf(searchTerm) == -1) {
-          element.classList.add("unloaded");
-        }
-      });
-    }
+    document.querySelectorAll(".bibliography.unloaded").forEach((element) => element.classList.remove("unloaded"));
+    document.querySelectorAll(".bibliography > li").forEach((element) => {
+      element.classList.toggle("unloaded", !element.textContent.toLowerCase().includes(searchTerm));
+    });
 
     document.querySelectorAll("h2.bibliography").forEach(function (element) {
       let iterator = element.nextElementSibling; // get next sibling element after h2, which can be h3 or ol
@@ -60,9 +41,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     const target = document.getElementById(hashValue);
     const paper = target?.matches(".publications .bibliography > li [id]") ? target : null;
-    const searchTerm = paper ? "" : hashValue;
-    document.getElementById("bibsearch").value = searchTerm;
-    filterItems(searchTerm.toLowerCase());
+    document.getElementById("bibsearch").value = "";
+    filterItems("");
 
     if (paper) {
       const align = () => {
