@@ -1,4 +1,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://www.tobyc.graphics/sitemap.xml
+Sitemap: https://tobyclh.com/sitemap.xml
