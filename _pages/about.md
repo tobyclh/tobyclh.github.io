@@ -10,7 +10,7 @@ profile:
   image_circular: false
 
 selected_papers: true
-social: true
+social: false
 
 announcements:
   enabled: false
@@ -19,7 +19,7 @@ latest_posts:
   enabled: false
 ---
 
-I am a principal researcher at **TOEI Zukun Research**. We create stylized, production-ready character facial animation, and are always interested in collaborating with eager interns and research labs. We also provide high-quality character facial capture and animation services for industry and academia, as well as light-stage-based 3D scanning. Please get in touch if you are interested.
+I am a principal researcher at **TOEI Zukun Research**. We create stylized, production-ready character facial animation and provide high-quality character facial capture, animation services, and light-stage-based 3D scanning for industry and academia.
 
 I received my PhD and MSc in Creative Informatics under [Takeo Igarashi](https://www-ui.is.s.u-tokyo.ac.jp/~takeo/index-j.html), and a BEng in Electrical Engineering under [Koji Yatani](https://iis-lab.org/), all from the University of Tokyo.
 
