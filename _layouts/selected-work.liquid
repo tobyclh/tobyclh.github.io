@@ -1,0 +1,13 @@
+---
+---
+{% assign publication_url = '/publications/' | relative_url | append: '#' | append: entry.key %}
+<a class="selected-paper" href="{{ publication_url }}">
+  {% if entry.preview %}
+    {% assign preview_url = entry.preview %}
+    {% unless preview_url contains '://' %}
+      {% assign preview_url = preview_url | prepend: '/assets/img/publication_preview/' | relative_url %}
+    {% endunless %}
+    <img src="{{ preview_url }}" alt="" loading="lazy" width="320" height="200">
+  {% endif %}
+  <h3>{{ entry.title }}</h3>
+</a>

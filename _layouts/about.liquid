@@ -52,7 +52,7 @@ layout: default
         <h2 id="work-title">Selected work</h2>
         <a href="{{ '/publications/' | relative_url }}">All publications</a>
       </div>
-      <div class="toby-publications">{% include selected_papers.liquid %}</div>
+      <div class="toby-publications">{% bibliography --group_by none --query @*[selected=true]* --template selected-work %}</div>
     </section>
   {% endif %}
 </main>
