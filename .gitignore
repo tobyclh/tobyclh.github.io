@@ -1,4 +1,5 @@
 _site
+.env
 .bundle
 .DS_store
 .idea
