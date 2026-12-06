@@ -25,6 +25,7 @@
   const rolloutDuration = 0.72;
   const cameraDuration = 0.32;
   const spinRate = 5.5;
+  const jumpHeight = 96;
   // The crest's outer ring occupies about 97% of its SVG viewBox.
   const ringRadius = size * 0.484;
   const playerX = (width) => Math.min(190, width * 0.26);
@@ -144,6 +145,12 @@
     sprites.append(element);
     run.sequence += 1;
     run.obstacle = { ...type, element, x: run.width + type.height, age: 0, distance: 0, scored: false };
+    if (type.name === "asparagus") {
+      const groundCenter = run.ground - ringRadius;
+      const targetY = groundCenter - (Math.random() < 0.5 ? 0 : jumpHeight);
+      const entryY = targetY - 32 - Math.random() * Math.min(130, Math.max(0, targetY - 56));
+      run.obstacle.flight = { targetY, slope: (targetY - entryY) / (run.width - run.x) };
+    }
   }
 
   function advanceObstacle(dt, lift) {
@@ -155,8 +162,7 @@
     obstacle.distance += speed * dt;
     obstacle.x -= speed * dt;
     let angle = -obstacle.distance / 14;
-    const slope = 0.18;
-    if (obstacle.name === "asparagus") angle = -Math.PI / 2 - Math.atan(slope);
+    if (obstacle.flight) angle = -Math.PI / 2 - Math.atan(obstacle.flight.slope);
     const halfWidth = (Math.abs(Math.cos(angle)) * obstacle.width + Math.abs(Math.sin(angle)) * obstacle.height) / 2;
     const halfHeight = (Math.abs(Math.sin(angle)) * obstacle.width + Math.abs(Math.cos(angle)) * obstacle.height) / 2;
     const verticalRadius = Math.hypot((Math.sin(angle) * obstacle.width) / 2, (Math.cos(angle) * obstacle.height) / 2);
@@ -165,7 +171,7 @@
       const hop = (obstacle.age / 1.15) % 1;
       y -= 2 * size * 4 * hop * (1 - hop);
     }
-    if (obstacle.name === "asparagus") y = run.ground - 78 - (obstacle.x - run.x) * slope;
+    if (obstacle.flight) y = obstacle.flight.targetY - (obstacle.x - run.x) * obstacle.flight.slope;
     draw(obstacle.element, obstacle.x, y, obstacle.width, obstacle.height, angle);
     const dx = Math.max(0, Math.abs(run.x - obstacle.x) - halfWidth + 3);
     const dy = Math.max(0, Math.abs(run.ground - ringRadius - lift - y) - halfHeight + 3);
@@ -205,7 +211,7 @@
         run.jumpAge += dt;
         const progress = run.jumpAge / jumpDuration;
         if (progress >= 1) run.jumpAge = null;
-        else lift = 96 * 4 * progress * (1 - progress);
+        else lift = jumpHeight * 4 * progress * (1 - progress);
       }
       run.angle += dt * spinRate;
       placePlayer(run.x, lift);
