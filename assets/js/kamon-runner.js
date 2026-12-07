@@ -134,12 +134,16 @@
     if (bottom > innerHeight - 54) window.scrollBy({ top: bottom - innerHeight + 54, behavior: "instant" });
   }
 
+  function smoothStep(progress) {
+    return progress * progress * (3 - 2 * progress);
+  }
+
   function animateIntro(dt) {
     run.introAge += dt;
     const { landingX, rolloutDuration, cameraDuration } = run;
     if (!run.copyExited) {
       const pan = run.gentleIntro ? 1 : Math.min(1, run.introAge / (rolloutDuration + cameraDuration));
-      updateCopy(pan * pan * (3 - 2 * pan));
+      updateCopy(smoothStep(pan));
       run.copyExited = pan === 1;
     }
     const approach = Math.min(1, run.introAge / rolloutDuration);
@@ -150,7 +154,9 @@
     if (approach < 1) {
       const crestSize = run.originSize + (size - run.originSize) * progress;
       const x = run.originX + (landingX - run.originX) * progress;
-      const y = run.originY + (run.ground - ringRadius - run.originY) * progress;
+      // Mirror the asymmetric sigmoid so its steepest section comes later in the roll.
+      const drop = smoothStep(progress ** 1.5);
+      const y = run.originY + (run.ground - ringRadius - run.originY) * drop;
       draw(run.player, x, y, size, size, run.angle, crestSize / size);
       return;
     }
