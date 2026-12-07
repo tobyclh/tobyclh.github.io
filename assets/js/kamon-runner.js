@@ -89,7 +89,7 @@
     const originY = mark.top - bounds.top + mark.height / 2;
     const ground = work.getBoundingClientRect().top - bounds.top;
     const gentleIntro = reducedMotion.matches;
-    const landingX = gentleIntro ? x : Math.min(bounds.width - size / 2, Math.max(originX + 32, bounds.width * 0.9));
+    const landingX = gentleIntro ? x : Math.min(bounds.width - size / 2 - 12, Math.max(originX + 32, bounds.width * 0.9));
     const dropDistance = ground - ringRadius - originY;
     const slopeLength = Math.max(0, dropDistance) / meanSlope;
     const player = crest.cloneNode();
@@ -154,6 +154,17 @@
     return grade * (progress - entry / 2);
   }
 
+  function followCrest(elapsed, duration, landingX, touchdownSpeed) {
+    if (duration === 0 || elapsed >= duration) return run.x;
+    // Carry the touchdown velocity into a short coast, then let the camera catch up.
+    const clearance = Math.max(0, run.width - size / 2 - landingX);
+    const coast = Math.min(0.14, duration / 3, (2 * clearance) / Math.max(1, touchdownSpeed));
+    if (elapsed < coast) return landingX + touchdownSpeed * elapsed * (1 - elapsed / (2 * coast));
+    const peak = landingX + (touchdownSpeed * coast) / 2;
+    const t = (elapsed - coast) / (duration - coast);
+    return peak + (run.x - peak) * t * t * (3 - 2 * t);
+  }
+
   function animateIntro(dt) {
     run.introAge += dt;
     const { landingX, rolloutDuration, cameraDuration, originX, slopeLength } = run;
@@ -163,16 +174,19 @@
     const landingAngle = (rolloutDuration * spinRate) / finalRollRate;
     run.angle = progress * landingAngle;
     const elapsed = Math.max(0, run.introAge - rolloutDuration);
-    const camera = run.gentleIntro ? 1 : Math.min(1, elapsed / cameraDuration);
-    const worldX = slopeLength * progress;
+    const cameraDone = elapsed >= cameraDuration;
+    const worldSpeed = (slopeLength * finalRollRate) / rolloutDuration;
+    const worldX = slopeLength * progress + Math.min(elapsed, cameraDuration) * worldSpeed;
     const screenTravel = landingX - originX;
+    const touchdownSpeed = (screenTravel * finalRollRate) / rolloutDuration;
     // The camera absorbs the extra distance of the shallow world-space slope.
     const viewportTravel = screenTravel * progress;
     const cameraOffset = worldX - viewportTravel;
+    const followX = approach < 1 ? landingX : followCrest(elapsed, cameraDuration, landingX, touchdownSpeed);
     if (!run.copyExited) {
-      const finalOffset = slopeLength - (run.x - originX);
-      const offset = cameraOffset + (landingX - run.x) * camera;
-      const pan = run.gentleIntro || camera === 1 ? 1 : Math.max(0, Math.min(1, offset / Math.max(1, finalOffset)));
+      const finalOffset = slopeLength + cameraDuration * worldSpeed - (run.x - originX);
+      const offset = cameraOffset + (landingX - followX);
+      const pan = run.gentleIntro || cameraDone ? 1 : Math.max(0, Math.min(1, offset / Math.max(1, finalOffset)));
       updateCopy(pan);
       run.copyExited = pan === 1;
     }
@@ -189,11 +203,10 @@
       hud.hidden = false;
       scoreLabel.textContent = "0";
     }
-    run.angle = landingAngle + Math.min(elapsed, cameraDuration) * spinRate;
+    run.angle = landingAngle + elapsed * spinRate;
     timeLabel.textContent = elapsed.toFixed(1);
-    const x = landingX + (run.x - landingX) * camera;
-    placePlayer(x, 0);
-    if (camera === 1) {
+    placePlayer(followX, 0);
+    if (cameraDone) {
       const lastFrame = run.lastFrame;
       newRound(elapsed);
       run.lastFrame = lastFrame;
