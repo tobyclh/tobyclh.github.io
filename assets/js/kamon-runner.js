@@ -31,6 +31,8 @@
   ];
   const size = 52;
   const introSpeed = 220;
+  const initialRollRate = 0.2;
+  const finalRollRate = 2 - initialRollRate;
   const copyExitDuration = 0.28;
   const spinRate = 5.5;
   const jumpHeight = 96;
@@ -100,7 +102,7 @@
       introAge: 0,
       gentleIntro,
       landingX,
-      rolloutDuration: Math.max(0.56, Math.abs(landingX - originX) / introSpeed),
+      rolloutDuration: Math.max(0.72, (Math.abs(landingX - originX) * finalRollRate) / introSpeed),
       cameraDuration: gentleIntro ? 0 : Math.max(0.24, Math.abs(x - landingX) / introSpeed),
       copyDistance: window.innerWidth,
       angle: 0,
@@ -141,11 +143,14 @@
       run.copyExited = progress === 1;
     }
     const approach = Math.min(1, run.introAge / rolloutDuration);
-    run.angle = Math.min(run.introAge, rolloutDuration + cameraDuration) * spinRate;
+    // Accelerate along the slope and reach the normal spin rate at touchdown.
+    const progress = approach * (initialRollRate + (1 - initialRollRate) * approach);
+    const landingAngle = (rolloutDuration * spinRate) / finalRollRate;
+    run.angle = progress * landingAngle;
     if (approach < 1) {
-      const crestSize = run.originSize + (size - run.originSize) * approach;
-      const x = run.originX + (landingX - run.originX) * approach;
-      const y = run.originY + (run.ground - ringRadius - run.originY) * approach;
+      const crestSize = run.originSize + (size - run.originSize) * progress;
+      const x = run.originX + (landingX - run.originX) * progress;
+      const y = run.originY + (run.ground - ringRadius - run.originY) * progress;
       draw(run.player, x, y, size, size, run.angle, crestSize / size);
       return;
     }
@@ -156,6 +161,7 @@
       scoreLabel.textContent = "0";
     }
     const elapsed = run.introAge - rolloutDuration;
+    run.angle = landingAngle + Math.min(elapsed, cameraDuration) * spinRate;
     timeLabel.textContent = elapsed.toFixed(1);
     const camera = run.gentleIntro ? 1 : Math.min(1, elapsed / cameraDuration);
     const x = landingX + (run.x - landingX) * camera;
