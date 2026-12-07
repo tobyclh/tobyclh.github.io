@@ -33,6 +33,7 @@
   const slopeSpeed = 320;
   const cameraSpeed = 480;
   const introPace = 2;
+  const slopeScale = 0.1;
   const initialRollRate = 0.2;
   const finalRollRate = 2 - initialRollRate;
   const spinRate = 5.5;
@@ -83,6 +84,9 @@
     const mark = crest.getBoundingClientRect();
     const x = playerX(bounds.width);
     const originX = mark.left - bounds.left + mark.width / 2;
+    const originY = mark.top - bounds.top + mark.height / 2;
+    const originalGround = work.getBoundingClientRect().top - bounds.top;
+    const dropDistance = (originalGround - ringRadius - originY) * slopeScale;
     const gentleIntro = reducedMotion.matches;
     const landingX = gentleIntro ? x : Math.min(bounds.width - size / 2, Math.max(originX + 32, bounds.width * 0.9));
     const player = crest.cloneNode();
@@ -95,10 +99,12 @@
       player,
       width: bounds.width,
       height: bounds.height,
-      ground: work.getBoundingClientRect().top - bounds.top,
+      ground: originY + dropDistance + ringRadius,
+      trackRise: originalGround - (originY + dropDistance + ringRadius),
+      dropDistance,
       x,
       originX,
-      originY: mark.top - bounds.top + mark.height / 2,
+      originY,
       originSize: mark.width,
       introAge: 0,
       gentleIntro,
@@ -149,6 +155,12 @@
     return grade * (progress - entry / 2);
   }
 
+  function raiseTrack(progress) {
+    const rise = run.trackRise * progress;
+    work.style.transform = `translate3d(0, -${rise}px, 0)`;
+    game.style.bottom = `${rise}px`;
+  }
+
   function animateIntro(dt) {
     run.introAge += dt;
     const { landingX, rolloutDuration, cameraDuration } = run;
@@ -166,12 +178,14 @@
       const crestSize = run.originSize + (size - run.originSize) * progress;
       const x = run.originX + (landingX - run.originX) * progress;
       const drop = slopeDrop(progress);
-      const y = run.originY + (run.ground - ringRadius - run.originY) * drop;
+      const y = run.originY + run.dropDistance * drop;
+      raiseTrack(drop);
       draw(run.player, x, y, size, size, run.angle, crestSize / size);
       return;
     }
     if (!run.landed) {
       run.landed = true;
+      raiseTrack(1);
       revealTrack();
       hud.hidden = false;
       scoreLabel.textContent = "0";
@@ -307,6 +321,8 @@
     run = null;
     sprites.replaceChildren();
     game.hidden = hud.hidden = help.hidden = result.hidden = true;
+    game.style.removeProperty("bottom");
+    work.style.removeProperty("transform");
     hero.classList.remove("kamon-playing");
     for (const element of copy) {
       element.inert = false;
