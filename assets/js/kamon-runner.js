@@ -32,6 +32,7 @@
   const size = 52;
   const slopeSpeed = 320;
   const cameraSpeed = 480;
+  const introPace = 2;
   const initialRollRate = 0.2;
   const finalRollRate = 2 - initialRollRate;
   const spinRate = 5.5;
@@ -83,7 +84,7 @@
     const x = playerX(bounds.width);
     const originX = mark.left - bounds.left + mark.width / 2;
     const gentleIntro = reducedMotion.matches;
-    const landingX = gentleIntro ? x : Math.min(bounds.width - size / 2, Math.max(originX + 32, bounds.width * 0.76));
+    const landingX = gentleIntro ? x : Math.min(bounds.width - size / 2, Math.max(originX + 32, bounds.width * 0.9));
     const player = crest.cloneNode();
     player.className = "kamon-player";
     player.alt = "";
@@ -102,8 +103,8 @@
       introAge: 0,
       gentleIntro,
       landingX,
-      rolloutDuration: Math.max(0.6, (Math.abs(landingX - originX) * finalRollRate) / slopeSpeed),
-      cameraDuration: gentleIntro ? 0 : Math.max(0.24, Math.abs(x - landingX) / cameraSpeed),
+      rolloutDuration: introPace * Math.max(0.6, (Math.abs(landingX - originX) * finalRollRate) / slopeSpeed),
+      cameraDuration: gentleIntro ? 0 : introPace * Math.max(0.24, Math.abs(x - landingX) / cameraSpeed),
       copyDistance: Math.max(0, ...copy.map((element) => element.getBoundingClientRect().right)) + 16,
       angle: 0,
       obstacles: [],
@@ -138,6 +139,16 @@
     return progress * progress * (3 - 2 * progress);
   }
 
+  function slopeDrop(progress) {
+    // Round both ends of the slope, with a long, shallow middle.
+    const entry = 0.22;
+    const exit = 0.14;
+    const grade = 1 / (1 - (entry + exit) / 2);
+    if (progress < entry) return (grade * progress ** 2) / (2 * entry);
+    if (progress > 1 - exit) return 1 - (grade * (1 - progress) ** 2) / (2 * exit);
+    return grade * (progress - entry / 2);
+  }
+
   function animateIntro(dt) {
     run.introAge += dt;
     const { landingX, rolloutDuration, cameraDuration } = run;
@@ -154,8 +165,7 @@
     if (approach < 1) {
       const crestSize = run.originSize + (size - run.originSize) * progress;
       const x = run.originX + (landingX - run.originX) * progress;
-      // Mirror the asymmetric sigmoid so its steepest section comes later in the roll.
-      const drop = smoothStep(progress ** 1.5);
+      const drop = slopeDrop(progress);
       const y = run.originY + (run.ground - ringRadius - run.originY) * drop;
       draw(run.player, x, y, size, size, run.angle, crestSize / size);
       return;
