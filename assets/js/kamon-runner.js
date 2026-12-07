@@ -30,10 +30,10 @@
     { max: Infinity, icon: "🐑" },
   ];
   const size = 52;
-  const introSpeed = 220;
+  const slopeSpeed = 320;
+  const cameraSpeed = 480;
   const initialRollRate = 0.2;
   const finalRollRate = 2 - initialRollRate;
-  const copyExitDuration = 0.28;
   const spinRate = 5.5;
   const jumpHeight = 96;
   // The crest's outer ring occupies about 97% of its SVG viewBox.
@@ -102,9 +102,9 @@
       introAge: 0,
       gentleIntro,
       landingX,
-      rolloutDuration: Math.max(0.72, (Math.abs(landingX - originX) * finalRollRate) / introSpeed),
-      cameraDuration: gentleIntro ? 0 : Math.max(0.24, Math.abs(x - landingX) / introSpeed),
-      copyDistance: window.innerWidth,
+      rolloutDuration: Math.max(0.6, (Math.abs(landingX - originX) * finalRollRate) / slopeSpeed),
+      cameraDuration: gentleIntro ? 0 : Math.max(0.24, Math.abs(x - landingX) / cameraSpeed),
+      copyDistance: Math.max(0, ...copy.map((element) => element.getBoundingClientRect().right)) + 16,
       angle: 0,
       obstacles: [],
       lastFrame: null,
@@ -138,9 +138,9 @@
     run.introAge += dt;
     const { landingX, rolloutDuration, cameraDuration } = run;
     if (!run.copyExited) {
-      const progress = run.gentleIntro ? 1 : Math.min(1, run.introAge / copyExitDuration);
-      updateCopy(progress);
-      run.copyExited = progress === 1;
+      const pan = run.gentleIntro ? 1 : Math.min(1, run.introAge / (rolloutDuration + cameraDuration));
+      updateCopy(pan * pan * (3 - 2 * pan));
+      run.copyExited = pan === 1;
     }
     const approach = Math.min(1, run.introAge / rolloutDuration);
     // Accelerate along the slope and reach the normal spin rate at touchdown.
