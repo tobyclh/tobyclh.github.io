@@ -34,8 +34,10 @@
   const cameraSpeed = 480;
   const introPace = 2;
   const descentDurationScale = 2;
-  const initialRollRate = 0.2;
-  const finalRollRate = 2 - initialRollRate;
+  const meanSlope = 0.1;
+  const initialRollRate = 0.1;
+  const rollExponent = 2.6;
+  const finalRollRate = initialRollRate + (1 - initialRollRate) * rollExponent;
   const spinRate = 5.5;
   const jumpHeight = 96;
   // The crest's outer ring occupies about 97% of its SVG viewBox.
@@ -84,8 +86,12 @@
     const mark = crest.getBoundingClientRect();
     const x = playerX(bounds.width);
     const originX = mark.left - bounds.left + mark.width / 2;
+    const originY = mark.top - bounds.top + mark.height / 2;
+    const ground = work.getBoundingClientRect().top - bounds.top;
     const gentleIntro = reducedMotion.matches;
     const landingX = gentleIntro ? x : Math.min(bounds.width - size / 2, Math.max(originX + 32, bounds.width * 0.9));
+    const dropDistance = ground - ringRadius - originY;
+    const slopeLength = Math.max(0, dropDistance) / meanSlope;
     const player = crest.cloneNode();
     player.className = "kamon-player";
     player.alt = "";
@@ -96,10 +102,12 @@
       player,
       width: bounds.width,
       height: bounds.height,
-      ground: work.getBoundingClientRect().top - bounds.top,
+      ground,
       x,
       originX,
-      originY: mark.top - bounds.top + mark.height / 2,
+      originY,
+      dropDistance,
+      slopeLength,
       originSize: mark.width,
       introAge: 0,
       gentleIntro,
@@ -136,10 +144,6 @@
     if (bottom > innerHeight - 54) window.scrollBy({ top: bottom - innerHeight + 54, behavior: "instant" });
   }
 
-  function smoothStep(progress) {
-    return progress * progress * (3 - 2 * progress);
-  }
-
   function slopeDrop(progress) {
     // Round both ends of the slope, with a long, shallow middle.
     const entry = 0.22;
@@ -152,22 +156,30 @@
 
   function animateIntro(dt) {
     run.introAge += dt;
-    const { landingX, rolloutDuration, cameraDuration } = run;
-    if (!run.copyExited) {
-      const pan = run.gentleIntro ? 1 : Math.min(1, run.introAge / (rolloutDuration + cameraDuration));
-      updateCopy(smoothStep(pan));
-      run.copyExited = pan === 1;
-    }
+    const { landingX, rolloutDuration, cameraDuration, originX, slopeLength } = run;
     const approach = Math.min(1, run.introAge / rolloutDuration);
     // Accelerate along the slope and reach the normal spin rate at touchdown.
-    const progress = approach * (initialRollRate + (1 - initialRollRate) * approach);
+    const progress = initialRollRate * approach + (1 - initialRollRate) * approach ** rollExponent;
     const landingAngle = (rolloutDuration * spinRate) / finalRollRate;
     run.angle = progress * landingAngle;
+    const elapsed = Math.max(0, run.introAge - rolloutDuration);
+    const camera = run.gentleIntro ? 1 : Math.min(1, elapsed / cameraDuration);
+    const worldX = slopeLength * progress;
+    const screenTravel = landingX - originX;
+    // The camera absorbs the extra distance of the shallow world-space slope.
+    const viewportTravel = screenTravel * progress;
+    const cameraOffset = worldX - viewportTravel;
+    if (!run.copyExited) {
+      const finalOffset = slopeLength - (run.x - originX);
+      const offset = cameraOffset + (landingX - run.x) * camera;
+      const pan = run.gentleIntro || camera === 1 ? 1 : Math.max(0, Math.min(1, offset / Math.max(1, finalOffset)));
+      updateCopy(pan);
+      run.copyExited = pan === 1;
+    }
     if (approach < 1) {
       const crestSize = run.originSize + (size - run.originSize) * progress;
-      const x = run.originX + (landingX - run.originX) * progress;
-      const drop = slopeDrop(progress);
-      const y = run.originY + (run.ground - ringRadius - run.originY) * drop;
+      const x = originX + worldX - cameraOffset;
+      const y = run.originY + run.dropDistance * slopeDrop(slopeLength > 0 ? worldX / slopeLength : progress);
       draw(run.player, x, y, size, size, run.angle, crestSize / size);
       return;
     }
@@ -177,10 +189,8 @@
       hud.hidden = false;
       scoreLabel.textContent = "0";
     }
-    const elapsed = run.introAge - rolloutDuration;
     run.angle = landingAngle + Math.min(elapsed, cameraDuration) * spinRate;
     timeLabel.textContent = elapsed.toFixed(1);
-    const camera = run.gentleIntro ? 1 : Math.min(1, elapsed / cameraDuration);
     const x = landingX + (run.x - landingX) * camera;
     placePlayer(x, 0);
     if (camera === 1) {
